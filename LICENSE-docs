@@ -1,0 +1,8 @@
+Documentation and data licence
+
+Everything under docs/, and any data in this repository derived from Perseus Digital Library
+sources, is licensed under the Creative Commons Attribution-ShareAlike 4.0 International
+licence (CC BY-SA 4.0): https://creativecommons.org/licenses/by-sa/4.0/
+
+Perseus-derived data carries the attribution given in README.md. Source code is licensed
+separately under the MIT licence in LICENSE.

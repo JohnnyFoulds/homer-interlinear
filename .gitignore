@@ -1,0 +1,27 @@
+# Local data: Perseus clones and personal Loeb exports. Never commit Loeb text.
+/data/
+/build/
+*.sqlite
+*.sqlite-journal
+*.db
+*.logos4
+*.lbxlls
+*HOMERGRK*.md
+ILIAD*HOMER.md
+ODYSSEY*HOMER.md
+HOMERCGRAM.md
+
+# Rust / Node / Tauri
+/target/
+**/target/
+node_modules/
+dist/
+app/src-tauri/gen/
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+.env
+.env.*
