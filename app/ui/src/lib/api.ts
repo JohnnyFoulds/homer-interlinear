@@ -9,6 +9,7 @@ export const token = (id: string) => invoke<TokenDetailDto | null>("token", { id
 export const reverse = (book: number, from: number, to: number, method: string) =>
   invoke<ReverseDto>("reverse", { book, from, to, method });
 export const lemma = (lemma: string) => invoke<string[]>("lemma", { lemma });
+export const demoMode = () => invoke<boolean>("demo_mode");
 export const benchMode = () => invoke<boolean>("bench_mode");
 export const logTiming = (sample: Record<string, unknown>) =>
   invoke<void>("log_timing", { sample: { ...sample, at: new Date().toISOString() } });

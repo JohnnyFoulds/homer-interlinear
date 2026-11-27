@@ -115,10 +115,45 @@
     await open("interlinear");
   }
 
+  /** SPIKE_DEMO=1: step through every view, holding each so it can be captured. */
+  async function demo() {
+    const hold = async (step: string) => {
+      await api.painted();
+      await api.logTiming({ kind: "demo", step });
+      await new Promise((r) => setTimeout(r, 4000));
+    };
+    const el = (id: string) => reader.querySelector<HTMLElement>(`[data-id="${id}"]`)!;
+    await open("interlinear");
+    await hold("1-interlinear");
+    await hover(passage!.lines[1].tokens[5], el("murray-od:1.2.6"));
+    await hold("2-hover-card");
+    card = null;
+    await select(passage!.lines[0].tokens[4]);
+    await hold("3-lexicon-panel");
+    panel = null;
+    reader.scrollTop = reader.scrollHeight * 0.55;
+    await hold("4-interlinear-later-lines");
+    method = "claude";
+    await open("reverse");
+    await hold("5-reverse-claude");
+    const g = reader.querySelector<HTMLElement>(".gk")!;
+    g.dispatchEvent(new MouseEvent("mouseenter"));
+    await new Promise((r) => setTimeout(r, 300));
+    await hold("6-reverse-hover");
+    card = null;
+    method = "eflomal";
+    await open("reverse");
+    await hold("7-reverse-eflomal");
+    await open("scale");
+    await hold("8-scale-test");
+    await api.logTiming({ kind: "demo", step: "done" });
+  }
+
   onMount(async () => {
     await document.fonts.ready;
     await open("interlinear");
     if (await api.benchMode()) await bench();
+    if (await api.demoMode()) await demo();
   });
 
   function cell(t: TokenDto, r: string): string {

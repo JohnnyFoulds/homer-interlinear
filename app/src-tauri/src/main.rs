@@ -44,12 +44,18 @@ fn bench_mode() -> bool {
     std::env::var("SPIKE_BENCH").map_or(false, |v| v == "1")
 }
 
+/// SPIKE_DEMO=1 makes the UI step through every view for screenshots.
+#[tauri::command]
+fn demo_mode() -> bool {
+    std::env::var("SPIKE_DEMO").map_or(false, |v| v == "1")
+}
+
 fn main() {
     let db = std::env::var("SPIKE_DB").unwrap_or_else(|_| "../../build/spike.sqlite".into());
     let store = Store::open(&db).unwrap_or_else(|e| panic!("open {db}: {e}"));
     tauri::Builder::default()
         .manage(AppState(Mutex::new(store)))
-        .invoke_handler(tauri::generate_handler![passage, token, reverse, lemma, log_timing, bench_mode])
+        .invoke_handler(tauri::generate_handler![passage, token, reverse, lemma, log_timing, bench_mode, demo_mode])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
