@@ -250,7 +250,7 @@ A text pipeline fails quietly, so most tests check data, not just code. One comm
 ### Decisions
 
 - **Repo (decided 2026-11-27)**: public GitHub repository [JohnnyFoulds/homer-interlinear](https://github.com/JohnnyFoulds/homer-interlinear) for all work and research. Consequence: no Loeb text in git at all, Perseus data fetched by script.
-- **UI framework**: Svelte 5 (recommended) or Leptos if an all-Rust stack matters more than iteration speed.
+- **UI framework**: decided 2026-11-27: Svelte 5 with TypeScript inside Tauri 2; version 1 is a standalone desktop app.
 - **Review effort**: is Claude pre-reviewing emendations with Johannes spot-checking acceptable, or should every emendation be checked by hand? The P1 error rate from the 24 Odyssey books will show how many items are at stake before this has to be settled.
 - **Reverse interlinear scope**: keep P7 for the eight golden books only, or plan for full coverage? And may the P7 alignment batch job send Loeb Greek and English to the Claude API to propose word links (faster, better candidates), or must it stay local (gloss matching plus a local embedding model)?
 
