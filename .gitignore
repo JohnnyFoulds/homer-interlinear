@@ -1,5 +1,7 @@
 # Local data: Perseus clones and personal Loeb exports. Never commit Loeb text.
+/data
 /data/
+/build
 /build/
 *.sqlite
 *.sqlite-journal
