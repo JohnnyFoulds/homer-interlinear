@@ -8,9 +8,9 @@ Before writing the full requirements, functional and technical spec, we run a ti
 
 The slice is deliberately thin. Every stage of the plan's pipeline is touched once, but each is built only as far as the 100 lines need: one book, one passage, no search, no meter, no notes, no packaging. Code quality matters less than learning; whatever survives review is promoted into P0 and P1, the rest is thrown away.
 
-**Why Odyssey 1.1–100.** The Perseus Odyssey is Murray's own text, so edition alignment should be nearly trivial there; that isolates the other risks. The Claude API reverse alignment, which only covers the Odyssey, can be tested on the same lines. One *Iliad* passage (1.1–60) is added for a single experiment, the Murray-to-Monro-Allen projection, because that risk only exists in the *Iliad*.
+**Why Odyssey 1.1–100.** The Perseus Odyssey is Murray's own text, so edition alignment should be nearly trivial there; that isolates the other risks. The reverse word links, which only cover the Odyssey, can be tested on the same lines. One *Iliad* passage (1.1–60) is added for a single experiment, the Murray-to-Monro-Allen projection, because that risk only exists in the *Iliad*.
 
-**What the spike decides.** At the end we hold a go, adjust or stop for each assumption below, plus measured figures (token coverage, projection accuracy, alignment precision, render times, API cost). These replace the guesses in the plan, and the spec is written against them.
+**What the spike decides.** At the end we hold a go, adjust or stop for each assumption below, plus measured figures (token coverage, projection accuracy, alignment precision, render times, effort per 100 lines of word linking). The spike uses no paid APIs or services. These replace the guesses in the plan, and the spec is written against them.
 
 This is a plan only. Nothing is built until Johannes asks.
 
@@ -20,7 +20,7 @@ Each assumption gets one experiment, a pass line, a fail line and the plan chang
 
 | # | Assumption | Risk | Experiment | Pass | Fail → plan change |
 | --- | --- | --- | --- | --- | --- |
-| A1 | Claude can propose accurate word-level links between Murray's English and the Greek at an acceptable cost | High | Hand-label *Od.* 1.1–30 as gold. Send *Od.* 1.1–100 to the Claude API in segment-sized batches with lemma and gloss hints; require JSON output with a confidence per link | Precision ≥90% and recall ≥80% on the gold lines; ≤15% of links flagged uncertain; projected cost for all 12,107 *Odyssey* lines under a budget Johannes sets (*proposed*: $50) | Below 80% precision: drop word-level reverse mode from P7, keep sentence-level parallel reading, revisit later. Too costly: smaller model or batch API, or golden books only |
+| A1 | Accurate word-level links between Murray's English and the Greek can be produced with no paid services: by Claude inside Claude Code sessions, cross-checked by a free local aligner | High | Hand-label *Od.* 1.1–30 as gold. In Claude Code sessions, Claude links *Od.* 1.1–100 segment by segment from local files, using lemma and gloss hints, and writes JSON with a confidence per link. Separately, run a free statistical aligner (eflomal or fast_align) trained locally on all *Odyssey* segments, plus gloss matching | Session-produced links: precision ≥90% and recall ≥80% on the gold lines; ≤15% flagged uncertain; session time low enough to cover all 12,107 *Odyssey* lines in a reasonable number of sessions (*proposed*: under 1 hour per 100 lines). Local aligner measured on the same gold lines | Below 80% precision: drop word-level reverse mode from P7, keep sentence-level parallel reading, revisit later. Too slow: use the local aligner for the bulk and session work only for flagged links, or link golden books only |
 | A2 | Treebank analyses can be projected onto Murray tokens through the Perseus texts | High for the *Iliad*, low for the *Odyssey* | Two-hop projection (AGDT `grc1` → Perseus `grc2` → Murray) on *Od.* 1.1–100 and *Il.* 1.1–60; hand-check 100 random tokens | *Odyssey* ≥98% of tokens analysed; *Iliad* slice ≥95%; ≥98% of hand-checked parses correct | *Iliad* below 90%: add a second analysis source (Morpheus or a full form index) to P3 and grow its estimate; consider Monro-Allen as the *Iliad* morphology base with Murray shown as a variant layer |
 | A3 | Tauri 2 + Svelte 5 in macOS WebKit renders polytonic interlinear stacks well and fast | Medium | Render *Od.* 1.1–100 with four rows; then a synthetic full book (the public Perseus text of *Od.* 1, 444 lines, six rows) to measure scale | Every diacritic correct with the bundled font; stacks wrap cleanly at line ends; book opens in under 100 ms; hover card under 16 ms; smooth scroll | Glyph faults: switch font or force NFC/NFD. Slow: virtualise per line (already planned) or render lines as static HTML from Rust. Unfixable: reconsider the UI stack before P2 |
 | A4 | Murray's Loeb Markdown can be parsed reliably into lines and tokens | Medium | Parse *Od.* 1 and *Il.* 1 Greek, the English paragraphs, and footnote markers | Every line number correct; every footnote digit recognised; tokens round-trip to the source exactly | Write a per-book override file for problem spots; if widespread, re-export from Logos via logos-mcp in a cleaner form |
@@ -45,10 +45,10 @@ Each build step carries the assumption it tests; the Claude linking step is high
 | Interlinear mode with rows: surface, lemma, short parse, Autenrieth gloss | Meter, dialect, formulae, Monro links, syntax trees |
 | Reverse mode: Murray English with Greek under each linked word | Sentence alignment, alignment review UI |
 | Hover card: lemma, expanded parse, gloss, LSJ and Autenrieth entry | Search, visual filters, word study, passage reports |
-| Claude API batch job for word links, results cached in local `data/` | MCP server, notes, packaging, signing |
+| Word links made in Claude Code sessions plus a free local aligner, results kept in local `data/` | MCP server, notes, packaging, signing |
 | Measurement report and a five-minute demo | Production-quality code, full tests |
 
-**Where it lives.** A branch `spike/od1` in the public repo for code; all Loeb-derived data and API results stay in git-ignored `data/` and `build/`. The branch is never merged; useful pieces are rewritten into P0 and P1.
+**Where it lives.** A branch `spike/od1` in the public repo for code; all Loeb-derived data and word-link results stay in git-ignored `data/` and `build/`. The branch is never merged; useful pieces are rewritten into P0 and P1.
 
 ## Work breakdown
 
@@ -59,7 +59,7 @@ Ten tasks, about 9 to 10 working days in total. Each has a time box: when it run
 | T1 | Set up: branch `spike/od1`, Rust + Tauri 2 + Svelte 5 skeleton, ts-rs, leak check, fetch Perseus data | A8, A9 | 0.5 day | App window opens; `data/` populated |
 | T2 | Gold labels: hand-label word links for *Od.* 1.1–30 and parses for 100 random tokens across both slices (Johannes and Claude together) | A1, A2 | 1 day | `golden/` files as token-ID pairs |
 | T3 | Parse Murray Greek and English for *Od.* 1 and *Il.* 1; tokenise; footnotes; segments | A4, A7 | 1 day | Tokens and segments in SQLite; parse report |
-| T4 | Claude API word linking on *Od.* 1.1–100: prompt, JSON schema, batching, caching, cost log | A1 | 1.5 days | Links with confidence; precision, recall, cost and flag rate |
+| T4 | Word linking on *Od.* 1.1–100: Claude Code session workflow (input files, JSON schema, instructions), plus a local eflomal or fast_align run; time log | A1 | 1.5 days | Links with confidence; precision, recall, flag rate and effort, for both methods |
 | T5 | Perseus TEI and treebank import; two-hop projection onto Murray for both slices | A2 | 1.5 days | Analyses on Murray tokens; coverage and accuracy |
 | T6 | LSJ and Autenrieth import, Beta Code conversion, lemma linking, short glosses | A5 | 1 day | Linked lemmas and glosses; gloss ratings |
 | T7 | Tauri commands and Svelte views: interlinear rows, hover card, lexicon panel | A3, A6 | 1.5 days | Working interlinear window for *Od.* 1.1–100 |
@@ -94,4 +94,4 @@ The spike ends with a review session with Johannes: the demo, then the report, t
 2. The combined requirements, functional and technical spec is written next, against the revised plan. Its requirements cite the spike evidence; its technical sections reuse the schema, prompts, parsers and rendering approach that survived the spike.
 3. Spike code that is worth keeping (for example the Murray parser, Beta Code conversion, the projection code and the Claude prompt) is rewritten cleanly into the P0 and P1 crates; the rest of the branch is archived, not merged.
 
-**Before the spike starts, Johannes confirms:** the API budget for A1 (*proposed* $50 for the full *Odyssey*) and the pass thresholds marked *proposed*.
+**Before the spike starts, Johannes confirms:** the pass thresholds marked *proposed*.
