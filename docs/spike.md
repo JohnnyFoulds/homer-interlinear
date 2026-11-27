@@ -48,7 +48,7 @@ Each build step carries the assumption it tests; the Claude linking step is high
 | Claude API batch job for word links, results cached in local `data/` | MCP server, notes, packaging, signing |
 | Measurement report and a five-minute demo | Production-quality code, full tests |
 
-**Where it lives.** A branch `spike/od1` in the public repo for code; all Loeb-derived data and API results stay in git-ignored `data/` and `build/`. The uncommitted Rust workspace already present on branch `p1-odyssey-reader` in the local clone is reviewed first: anything useful is folded into the spike branch, the rest is set aside with Johannes's agreement.
+**Where it lives.** A branch `spike/od1` in the public repo for code; all Loeb-derived data and API results stay in git-ignored `data/` and `build/`. The branch is never merged; useful pieces are rewritten into P0 and P1.
 
 ## Work breakdown
 
@@ -94,4 +94,4 @@ The spike ends with a review session with Johannes: the demo, then the report, t
 2. The combined requirements, functional and technical spec is written next, against the revised plan. Its requirements cite the spike evidence; its technical sections reuse the schema, prompts, parsers and rendering approach that survived the spike.
 3. Spike code that is worth keeping (for example the Murray parser, Beta Code conversion, the projection code and the Claude prompt) is rewritten cleanly into the P0 and P1 crates; the rest of the branch is archived, not merged.
 
-**Before the spike starts, Johannes confirms:** the API budget for A1 (*proposed* $50 for the full *Odyssey*), the pass thresholds marked *proposed*, and that the uncommitted work on `p1-odyssey-reader` may be folded in or set aside.
+**Before the spike starts, Johannes confirms:** the API budget for A1 (*proposed* $50 for the full *Odyssey*) and the pass thresholds marked *proposed*.
