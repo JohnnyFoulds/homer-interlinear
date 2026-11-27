@@ -16,7 +16,7 @@ This is a plan only. Nothing is built until Johannes asks.
 
 ## Assumptions to test
 
-Each assumption gets one experiment, a pass line, a fail line and the plan change a failure would trigger. They are ordered by risk: how likely they are to be wrong times how much of the plan breaks if they are. Numbers marked *proposed* are starting thresholds for Johannes to confirm before the spike starts.
+Each assumption gets one experiment, a pass line, a fail line and the plan change a failure would trigger. They are ordered by risk: how likely they are to be wrong times how much of the plan breaks if they are. Numbers marked *proposed* were accepted by Johannes on 2026-11-27 as starting thresholds, to be adjusted after the spike.
 
 | # | Assumption | Risk | Experiment | Pass | Fail → plan change |
 | --- | --- | --- | --- | --- | --- |
@@ -94,4 +94,4 @@ The spike ends with a review session with Johannes: the demo, then the report, t
 2. The combined requirements, functional and technical spec is written next, against the revised plan. Its requirements cite the spike evidence; its technical sections reuse the schema, prompts, parsers and rendering approach that survived the spike.
 3. Spike code that is worth keeping (for example the Murray parser, Beta Code conversion, the projection code and the Claude prompt) is rewritten cleanly into the P0 and P1 crates; the rest of the branch is archived, not merged.
 
-**Before the spike starts, Johannes confirms:** the pass thresholds marked *proposed*.
+**Status:** thresholds accepted 2026-11-27; the spike starts only when Johannes asks for it.
