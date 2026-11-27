@@ -2,12 +2,13 @@
 
 A Greek–English interlinear reader for Homer's *Iliad* and *Odyssey*, built as a general interlinear engine in Rust with a Tauri desktop app. This repository holds all of the project's research, design and (from phase P0) code.
 
-**Status:** design and planning. No application code yet.
+**Status:** design and planning; a spike (proof of concept) is planned next. No application code yet.
 
 ## Documents
 
 - [Design document](docs/design.md): what interlinears are, a survey of Logos, Accordance, STEP Bible, BibleHub, Scaife and Perseus, the general app design (Part 1) and its application to Homer (Part 2).
 - [Implementation plan](docs/plan.md): Rust/Tauri stack, repository layout, data pipeline, Murray vs Monro-Allen alignment, phases P0–P8, testing and risks. Where the two differ, the plan wins.
+- [Spike plan](docs/spike.md): the minimal end-to-end proof of concept on *Odyssey* 1.1–100 that tests the riskiest assumptions before the full spec is written.
 - [Research findings](docs/research/findings.md): results of probing the source data.
 
 ## What it will do
