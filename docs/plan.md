@@ -17,7 +17,7 @@ The order of work, each phase ending in something Johannes can open and use:
 5. **Search, filters and notes**: morph search, concordance, highlight rules, personal notes.
 6. **Homer layers**: scansion, dialect tags, Monro links, apparatus notes, formulae.
 7. **Syntax, word study and passage reports**.
-8. **Reverse interlinear**: word-level alignment of Murray's English for golden books.
+8. **Reverse interlinear**: word-level links between Murray's English and the Greek, Odyssey first.
 9. **Agents and polish**: MCP server, exports, packaging.
 
 Main technical choices: `rusqlite` with FTS5 as the single store; `quick-xml` for TEI and treebank; a hand-written Greek normalisation and Beta Code module; `chumsky` for the query language; Svelte 5 with TypeScript for the UI; `rmcp` for the MCP server. Loeb-derived data never enters git.
@@ -112,7 +112,7 @@ homer-interlinear/
         emendations.tsv       token ID, corrected form, evidence, hash of the Logos form
         variants.tsv          token ID, Monro-Allen reading, class, decision
         lemma-map.tsv         treebank lemma -> LSJ / Autenrieth key overrides
-        alignment-*.jsonl     reviewed word links as token-ID pairs
+        alignment-*.jsonl     not in git: word links stay in local data/
       golden/                 expected outputs as token IDs, labels and hashes
   scripts/
     fetch-perseus.sh          sparse-clones the Perseus repos into data/perseus/
@@ -162,7 +162,7 @@ homer-interlinear/
 
 ### Review loop
 
-Automated stages produce candidates; Johannes (or Claude, with Johannes spot-checking) accepts them in the TSV files under `corpora/homer/review/`. `ig review emendations --book il.1` prints each candidate with Murray, Perseus and the treebank form side by side and writes accept or reject decisions. Reviewed files are committed, so every judgement is versioned and the build is reproducible.
+Automated stages produce candidates; confident candidates are accepted automatically and Johannes reviews only those flagged uncertain, recording decisions in the TSV files under `corpora/homer/review/`. `ig review emendations --book il.1` prints each candidate with Murray, Perseus and the treebank form side by side and writes accept or reject decisions. Reviewed files are committed, so every judgement is versioned and the build is reproducible.
 
 ## Iliad alignment: Murray vs Monro-Allen
 
@@ -209,7 +209,7 @@ P1 is highlighted because every later layer is keyed to the Murray token IDs it 
 | P4 Search, filters, notes | Morph search, concordance, Visual Filters, personal notes | `ig-query` grammar and SQL compiler; folded-form and lemma indexes; concordance view with KWIC; filter editor (query → colour or underline); saved filters and searches; notes and highlights on token ranges (user database); `ig query` CLI | 30 golden queries return exact expected hit lists; search under 200 ms; notes survive a corpus rebuild | 2 |
 | P5 Homer layers | Meter, dialect, Monro, formulae | Stage 11 Monro sections and § badges; `ig-meter` scansion with caesurae and meter row; dialect rules with Attic equivalents and Monro links; formula detection, underline and occurrence panel; repeated-line margin marks; meter, dialect and formula terms added to the query language | Scansion ≥98% on 200 golden lines; formula list for *Il.* 1 reviewed | 3–4 |
 | P6 Syntax and reports | Tree view, word study, passage guide | Dependency tree panel for the current sentence; lemma report (frequency by book, forms table, collocates, and English equivalents estimated from segment co-occurrence, labelled approximate until P7); passage report (Exegetical Guide equivalent) with Markdown export | Reports open in under 300 ms for any lemma or a 50-line passage | 2 |
-| P7 Reverse interlinear | Word-aligned Murray for golden books | Sentence alignment in all books; word-alignment candidates (gloss matching, plus an embedding or LLM aligner run as a batch job at build time, never inside the app); optional import of Alpheios alignment JSON; alignment review UI in the app; *reverse* mode; filters projected onto English; lemma report switches to aligned equivalents | Eight golden books (*Il.* 1, 6, 9, 22, 24; *Od.* 1, 9, 23) fully reviewed | 4+ |
+| P7 Reverse interlinear | Word-linked Murray English for the whole Odyssey | Sentence alignment in all books; word links for the whole Odyssey proposed by a Claude API batch job at build time (never inside the app), with gloss matching as a cross-check; results stored locally, never committed; optional import of Alpheios alignment JSON; alignment review UI in the app; *reverse* mode; filters projected onto English; lemma report switches to aligned equivalents | All 24 *Odyssey* books word-linked; every flagged link reviewed; precision ≥95% on the golden sample *Od.* 1.1–100 | 4+ |
 | P8 Agents and polish | MCP, exports, packaging | `ig-mcp` tools (`passage`, `token`, `search`, `lemma_report`, `passage_report`, `scan_line`, `formulae`), each taking a `corpus` argument; reader's edition export (PDF via HTML print); install to Application Support; signed local Mac build | An agent answers a morph-plus-context question from the database; app installs cleanly | 2 |
 
 **Why this order.** P1 comes before any UI because every layer depends on the Murray token IDs being stable; changing the tokenizer after reviews exist is expensive. P2 gives a usable reader early and exercises the Tauri boundary. Morphology (P3) is the core of an interlinear, so it precedes search (P4), which reuses its tables. Homer layers (P5) need tokens and analyses but not search. Reverse interlinear (P7) is last among the features because it is the most review-heavy and the least certain to pay off with Murray's free English.
@@ -225,7 +225,7 @@ A text pipeline fails quietly, so most tests check data, not just code. One comm
 | Unit | Normalisation, folding, apostrophes, Beta Code, postag parsing, syllabification, citation parsing | `cargo test` with table-driven cases; `proptest` for round-trips (Unicode ↔ Beta Code, tokenize → render) |
 | Snapshot | Importer output for small fixtures (one TEI book excerpt, one treebank sentence, one LSJ entry, Perseus-only data) | `insta` snapshots committed; Loeb fixtures kept outside git and referenced by path |
 | Corpus invariants | Every line has tokens; numbering monotonic; every Murray line paired or listed; no orphan analyses; every alignment link points to existing tokens | `ig check homer`, fails the build |
-| Golden data | *Il.* 1 edition-diff labels; parses for 300 tokens; scansion for 200 lines; 30 search queries with expected hits; word alignment for *Il.* 1.1–100 | Stored in `corpora/homer/golden/` as references plus hashes; compared on every build with thresholds from the phase gates |
+| Golden data | *Il.* 1 edition-diff labels; parses for 300 tokens; scansion for 200 lines; 30 search queries with expected hits; word alignment for *Od.* 1.1–100 | Stored in `corpora/homer/golden/` as references plus hashes; compared on every build with thresholds from the phase gates |
 | Coverage report | Per book: % tokens with lemma, parse, gloss, scansion, English segment, word alignment; review-queue sizes | `build/report.md`, diffed against the previous build so regressions show |
 | UI | Navigation, row toggles, hover card, search, filter application, deep links | Playwright against the Vite dev server with a mocked Tauri bridge; a few end-to-end runs against the built app with `tauri-driver` |
 | Performance | Open book under 100 ms; hover card under 16 ms; search under 200 ms; reports under 300 ms; full rebuild under 2 minutes | `criterion` benchmarks for queries; timing in the build report |
@@ -238,7 +238,7 @@ A text pipeline fails quietly, so most tests check data, not just code. One comm
 
 | Risk | Likelihood | Effect | Mitigation |
 | --- | --- | --- | --- |
-| Logos conversion errors are common across all books | Medium | Review queue grows into the thousands | Measure on all 24 *Odyssey* books in P1 first; prioritise by frequency; Claude pre-reviews, Johannes spot-checks |
+| Logos conversion errors are common across all books | Medium | Review queue grows into the thousands | Measure on all 24 *Odyssey* books in P1 first; prioritise by frequency; only uncertain items reach Johannes |
 | Projection quality on *Iliad* variants | Medium | Wrong parses on about 1 in 15 lines | Variant tokens flagged and styled; form-list fallback; re-analysis queue |
 | Tokenizer changes after reviews exist | Medium | Reviews and notes lose their anchors | Freeze tokenizer at end of P1 (ADR); content hashes for re-anchoring; migration script if it must change |
 | Rendering thousands of token stacks in a webview | Low to medium | Slow scrolling on long books | Virtualise by line; precomputed per-book JSON; measure in P2 before adding rows |
@@ -251,8 +251,8 @@ A text pipeline fails quietly, so most tests check data, not just code. One comm
 
 - **Repo (decided 2026-11-27)**: public GitHub repository [JohnnyFoulds/homer-interlinear](https://github.com/JohnnyFoulds/homer-interlinear) for all work and research. Consequence: no Loeb text in git at all, Perseus data fetched by script.
 - **UI framework**: decided 2026-11-27: Svelte 5 with TypeScript inside Tauri 2; version 1 is a standalone desktop app.
-- **Review effort**: is Claude pre-reviewing emendations with Johannes spot-checking acceptable, or should every emendation be checked by hand? The P1 error rate from the 24 Odyssey books will show how many items are at stake before this has to be settled.
-- **Reverse interlinear scope**: keep P7 for the eight golden books only, or plan for full coverage? And may the P7 alignment batch job send Loeb Greek and English to the Claude API to propose word links (faster, better candidates), or must it stay local (gloss matching plus a local embedding model)?
+- **Review effort**: decided 2026-11-27: manual review covers only items the tools flag as uncertain (low-confidence emendations, variants, projections, scansions and word links); everything else is accepted automatically and stays auditable in the review files.
+- **Reverse interlinear scope**: decided 2026-11-27: the reverse interlinear starts with word-level English-Greek links for the whole Odyssey, matched by a Claude API batch job. Loeb Greek and English may be sent to the API; the resulting links are stored locally with the build data and never committed. The Iliad follows later.
 
 ### First steps once approved
 
