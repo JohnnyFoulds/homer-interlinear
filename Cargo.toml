@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["spike"]
+members = ["spike", "app/src-tauri"]
 
 [workspace.dependencies]
 anyhow = "1"
@@ -10,4 +10,7 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 ts-rs = "10"
 
 [profile.dev.package."*"]
+opt-level = 2
+
+[profile.dev.package.spike]
 opt-level = 2

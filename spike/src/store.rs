@@ -177,11 +177,17 @@ impl Store {
     pub fn passage(&self, edition: &str, book: u32, from: u32, to: u32) -> Result<PassageDto> {
         let t0 = std::time::Instant::now();
         let mut lines: Vec<LineDto> = Vec::new();
-        let mut links = self.c.prepare_cached("SELECT b FROM alignment_link WHERE alignment = ?1 AND a = ?2")?;
+        let mut links = self.c.prepare_cached(
+            "SELECT l.a, l.b FROM alignment_link l JOIN token t ON t.id = l.a
+             WHERE l.alignment = ?1 AND t.edition = ?2 AND t.book = ?3 AND t.unit BETWEEN ?4 AND ?5",
+        )?;
+        let mut by_tok: std::collections::HashMap<String, Vec<String>> = std::collections::HashMap::new();
+        for r in links.query_map(params![LINK_ALIGNMENT, edition, book, from, to], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
+            let (a, b) = r?;
+            by_tok.entry(a).or_default().push(b);
+        }
         for (n, mut tok) in self.token_rows(edition, book, from, to)? {
-            tok.linked = links
-                .query_map(params![LINK_ALIGNMENT, tok.id], |r| r.get(0))?
-                .collect::<Result<Vec<String>, _>>()?;
+            tok.linked = by_tok.remove(&tok.id).unwrap_or_default();
             match lines.last_mut() {
                 Some(l) if l.n == n => l.tokens.push(tok),
                 _ => lines.push(LineDto { n, tokens: vec![tok] }),
@@ -266,7 +272,7 @@ impl Store {
             segs.query_map(params![book, from, to], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
         let mut out = Vec::new();
         let mut gl = self.c.prepare_cached(
-            "SELECT a, conf FROM alignment_link WHERE alignment=?1 AND b=?2 ORDER BY a",
+            "SELECT b, a, conf FROM alignment_link WHERE alignment=?1 AND b BETWEEN ?2 AND ?3",
         )?;
         for (start, end) in seg_rows {
             let greek = self.token_rows("murray-od", book, start, end)?;
@@ -280,9 +286,14 @@ impl Store {
             let en: Vec<(String, String, String, String)> = st
                 .query_map(params![book, start], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
                 .collect::<Result<_, _>>()?;
+            let (lo, hi) = (format!("murray-od-en:{book}.{start}."), format!("murray-od-en:{book}.{start}.~"));
+            let mut by_en: std::collections::HashMap<String, Vec<(String, f64)>> = std::collections::HashMap::new();
+            for r in gl.query_map(params![alignment, lo, hi], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, f64>(2)?)))? {
+                let (b, a, c) = r?;
+                by_en.entry(b).or_default().push((a, c));
+            }
             for (id, form, pre, post) in en {
-                let links: Vec<(String, f64)> =
-                    gl.query_map(params![alignment, id], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+                let links = by_en.remove(&id).unwrap_or_default();
                 let uncertain = links.iter().any(|(_, c)| *c < 0.7);
                 let mut g: Vec<TokenDto> = links.iter().filter_map(|(a, _)| gmap.get(a).cloned()).collect();
                 g.sort_by_key(|t| greek.iter().position(|(_, x)| x.id == t.id));

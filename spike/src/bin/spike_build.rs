@@ -378,32 +378,64 @@ impl LexIndex {
     }
 }
 
-/// A short gloss from an Autenrieth entry: the definition after the headword, cut at the
-/// first clause break, at most about 48 characters.
+/// A short gloss from an Autenrieth entry: the definition after the colon that ends the
+/// headword's forms, minus sense numbers and grammatical labels, cut at the first clause
+/// break, at most about 48 characters.
 fn short_gloss(e: &perseus::LexEntry) -> String {
     let t = e.text.as_str();
     let after = match t.find(':') {
-        Some(i) if i < 80 => &t[i + 1..],
-        _ => t,
+        Some(i) if i < 900 => &t[i + 1..],
+        _ => t.strip_prefix(e.headword.as_str()).unwrap_or(t),
     };
-    let mut s = after.trim();
-    // drop leading grammatical info in parentheses
-    while s.starts_with('(') {
-        match s.find(')') {
-            Some(i) => s = s[i + 1..].trim_start_matches([',', ' ']),
-            None => break,
+    let lead = regex::Regex::new(
+        r"^(\s*(\(\d+\)|\([a-z]\)|[IVX]+\.|\d\.|act\.|mid\.|pass\.|positive|trans\.|intr\.|intrans\.|adv\.|abs\.|subst\.|prep\.|w\. \w+\.?|esp\.|freq\.|lit\.|met\.|then|and|,|—)\s*)+",
+    )
+    .unwrap();
+    let s = lead.replace(after.trim(), "");
+    let s = s.trim();
+    let mut cut = s.len();
+    for (i, ch) in s.char_indices() {
+        let next = s[i + ch.len_utf8()..].chars().next();
+        if ch == ';' || ch == '—' || ch == '(' || ch == ':' || ch == '‘'
+            || ('\u{0370}'..='\u{1FFF}').contains(&ch)
+            || (ch == '.' && next.map_or(true, |n| n == ' ') && !abbrev_before(&s[..i]))
+        {
+            cut = i;
+            break;
         }
     }
-    let cut = s.find(|c| c == ';' || c == '.' || c == '—' || c == '(').unwrap_or(s.len());
-    let mut g = s[..cut].trim().trim_end_matches(',').to_string();
+    let mut g = s[..cut].to_string();
+    for stop in [" Il.", " Od.", " epith", " freq", " w. gen", " w. dat", " w. acc", " cf."] {
+        if let Some(i) = g.find(stop) {
+            g.truncate(i);
+        }
+    }
+    let mut g = g.trim().trim_end_matches([',', ' ', '.']).replace(" - ", "-");
+    if g.chars().count() < 3 || matches!(g.as_str(), "see" | "Mt" | "cf") {
+        return String::new();
+    }
     if g.chars().count() > 48 {
         let mut acc = String::new();
         for w in g.split_whitespace() {
-            if acc.chars().count() + w.chars().count() + 1 > 48 { break; }
-            if !acc.is_empty() { acc.push(' '); }
+            if acc.chars().count() + w.chars().count() + 1 > 48 {
+                break;
+            }
+            if !acc.is_empty() {
+                acc.push(' ');
+            }
             acc.push_str(w);
         }
-        g = acc.trim_end_matches(',').to_string();
+        g = acc.trim_end_matches([',', ' ']).to_string();
+        for w in [" the", " of", " a", " or", " and", " to", " with", " in"] {
+            if let Some(x) = g.strip_suffix(w) {
+                g = x.to_string();
+            }
+        }
     }
     g
+}
+
+fn abbrev_before(s: &str) -> bool {
+    let w = s.rsplit(' ').next().unwrap_or("");
+    matches!(w, "w" | "cf" | "esp" | "sc" | "i.e" | "e.g" | "gen" | "dat" | "acc" | "pl" | "sing" | "fut" | "aor" | "pass" | "mid" | "act" | "Il" | "Od" | "trans" | "freq" | "opp")
 }

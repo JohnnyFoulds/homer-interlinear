@@ -16,11 +16,18 @@ pub fn normalize(s: &str) -> String {
         match c {
             '\u{2019}' | '\'' | '\u{1FBD}' | '\u{1FBF}' | '\u{02BC}' => out.push(APOS),
             // combining comma above at the very end = elision mark in the treebank
-            '\u{0313}' | '\u{0315}' if last && i > 0 => out.push(APOS),
+            // final combining comma = treebank elision mark, unless it is a smooth breathing
+            // on a vowel (οὐ): elision follows a consonant or an accent mark
+            '\u{0313}' | '\u{0315}' if last && i > 0 && is_elision_host(chars[i - 1]) => out.push(APOS),
             _ => out.push(c),
         }
     }
     out.nfc().collect()
+}
+
+fn is_elision_host(prev: char) -> bool {
+    is_combining_mark(prev) && prev != '\u{0313}' && prev != '\u{0314}'
+        || (prev.is_alphabetic() && !"αεηιουωρΑΕΗΙΟΥΩΡ".contains(prev))
 }
 
 /// Accent-, breathing-, case- and elision-insensitive key for comparisons.
@@ -29,7 +36,7 @@ pub fn fold(s: &str) -> String {
         .filter(|c| !is_combining_mark(*c))
         .flat_map(|c| c.to_lowercase())
         .map(|c| if c == 'ς' { 'σ' } else { c })
-        .filter(|c| c.is_alphabetic())
+        .filter(|c| c.is_alphabetic() && *c != APOS)
         .collect()
 }
 
@@ -154,5 +161,7 @@ mod tests {
         assert_eq!(fold("Ἄνδρα"), "ανδρα");
         assert_eq!(fold(&normalize("ἄλγἐ")), fold("ἄλγεʼ"));
         assert_eq!(normalize("μυρί̓"), "μυρίʼ");
+        assert_eq!(normalize("οὐ"), "οὐ");
+        assert_eq!(normalize("δ̓"), "δʼ");
     }
 }

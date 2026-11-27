@@ -1,0 +1,14 @@
+@font-face { font-family: "Gentium Plus"; src: url("/fonts/GentiumPlus-Regular.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "Gentium Plus"; src: url("/fonts/GentiumPlus-Italic.woff2") format("woff2"); font-style: italic; }
+@font-face { font-family: "Gentium Plus"; src: url("/fonts/GentiumPlus-Bold.woff2") format("woff2"); font-weight: 700; }
+:root {
+  --bg: #fbfaf7; --fg: #22201c; --muted: #6f6a60; --faint: #a59f93; --accent: #2f5d8a;
+  --card: #ffffff; --line: #e4e0d7; --hi: #fff1c7; --warn: #a3542a;
+  --greek: "Gentium Plus", serif; --ui: -apple-system, "Helvetica Neue", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1d1c1a; --fg: #ece8df; --muted: #a8a194; --faint: #6f6a60; --accent: #8db6e0;
+    --card: #282724; --line: #3a3834; --hi: #4a4020; --warn: #e09a6f; }
+}
+html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--ui); }
+* { box-sizing: border-box; }
